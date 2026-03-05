@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse Command Center</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:Arial;margin:0;background:#d9f7d9}
+header{background:#14532d;color:white;padding:16px;font-size:22px}
+nav{background:#166534;padding:10px}
+nav a{color:white;margin-right:15px;text-decoration:none;font-weight:bold}
+.container{padding:20px}
+.card{background:white;padding:16px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+input,button{padding:8px;margin:5px}
+button{background:#166534;color:white;border:none;border-radius:6px;cursor:pointer}
+.delete{background:#dc2626}
+.clear{background:#991b1b}
+table{width:100%;border-collapse:collapse}
+th,td{border-bottom:1px solid #ddd;padding:10px;text-align:left}
+
+/* Improved chart size to reduce empty space */
+.chart-container{
+max-width:800px;
+height:350px;
+margin:20px auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>Warehouse Command Center</header>
+
+<nav>
+<a href="index.html">Dashboard</a>
+<a href="about.html">Developer Profile</a>
+</nav>
+
+<div class="container">
+
+<div class="card">
+<h2>Add Inventory Item</h2>
+<input id="itemName" placeholder="Item Name">
+<input id="itemQty" type="number" placeholder="Quantity">
+<button onclick="addItem()">Add Item</button>
+</div>
+
+<div class="card">
+<h2>Inventory List</h2>
+
+<input id="search" placeholder="Search item..." onkeyup="renderItems()">
+
+<p><strong>Total Items in Inventory: </strong><span id="totalQty">0</span></p>
+
+<button class="clear" onclick="clearAllItems()">Clear All Items</button>
+
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Quantity</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="inventoryTable"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h2>Inventory Visualization</h2>
+<button onclick="toggleChart()">Toggle Chart (Bar / Pie)</button>
+
+<div class="chart-container">
+<canvas id="inventoryChart"></canvas>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+let items = JSON.parse(localStorage.getItem('warehouseItems')) || [];
+let chart;
+let chartType = 'bar';
+
+function saveItems(){
+localStorage.setItem('warehouseItems', JSON.stringify(items));
+}
+
+function renderItems(){
+
+const table = document.getElementById('inventoryTable');
+const search = document.getElementById('search').value.toLowerCase();
+
+table.innerHTML='';
+
+let total=0;
+
+items
+.filter(i => i.name.toLowerCase().includes(search))
+.forEach((item,index)=>{
+
+const row=document.createElement('tr');
+
+row.innerHTML=`
+<td>${item.name}</td>
+<td>${item.qty}</td>
+<td><button class="delete" onclick="deleteItem(${index})">Delete</button></td>
+`;
+
+table.appendChild(row);
+
+total+=item.qty;
+
+});
+
+document.getElementById('totalQty').innerText=total;
+
+updateChart();
+
+}
+
+function addItem(){
+
+const name=document.getElementById('itemName').value.trim();
+const qtyInput=document.getElementById('itemQty').value.trim();
+
+if(!name || qtyInput===''){
+alert('Please fill all fields');
+return;
+}
+
+if(!/^\d+$/.test(qtyInput)){
+alert('Quantity must be a valid number');
+return;
+}
+
+const qty=Number(qtyInput);
+
+if(qty<0){
+alert('Quantity cannot be negative');
+return;
+}
+
+const exists=items.some(i => i.name.toLowerCase()===name.toLowerCase());
+
+if(exists){
+alert('This item already exists in the inventory');
+return;
+}
+
+items.push({name,qty});
+
+saveItems();
+renderItems();
+
+document.getElementById('itemName').value='';
+document.getElementById('itemQty').value='';
+
+}
+
+function deleteItem(index){
+items.splice(index,1);
+saveItems();
+renderItems();
+}
+
+function clearAllItems(){
+
+if(confirm("Are you sure you want to delete all inventory items?")){
+items=[];
+localStorage.removeItem('warehouseItems');
+renderItems();
+}
+
+}
+
+function toggleChart(){
+chartType = chartType === 'bar' ? 'pie' : 'bar';
+updateChart();
+}
+
+function updateChart(){
+
+const labels=items.map(i=>i.name);
+const data=items.map(i=>i.qty);
+
+const ctx=document.getElementById('inventoryChart');
+
+if(chart){chart.destroy();}
+
+chart=new Chart(ctx,{
+type:chartType,
+data:{
+labels:labels,
+datasets:[{
+label:'Item Quantity',
+data:data
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false
+}
+});
+
+}
+
+renderItems();
+
+</script>
+
+</body>
+</html>
